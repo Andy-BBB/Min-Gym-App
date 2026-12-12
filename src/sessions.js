@@ -6,6 +6,7 @@ const Sessions = {
     const context = app.requireContext(false);
     console.log("Sessions.init() startar.");
 
+    this.refreshDateInput(true);
     this.bindEvents();
     this.bindExerciseAutocomplete();
     this.renderPlanSelect();
@@ -59,6 +60,10 @@ const Sessions = {
       );
     }
 
+    document.getElementById("sessionTrainingDate").onfocus = () => {
+      this.refreshDateInput();
+    };
+
     startSessionButton.onclick = () => {
       this.start();
     };
@@ -82,6 +87,18 @@ const Sessions = {
     cancelExerciseButton.onclick = () => {
       this.closeExerciseForm();
     };
+  },
+
+  refreshDateInput(reset = false) {
+    const input = document.getElementById("sessionTrainingDate");
+    const today = utils.formatSwedishDate();
+
+    input.max = today;
+    if (reset || (!this.activeSession &&
+        input.value === input.dataset.defaultDate)) {
+      input.value = today;
+    }
+    input.dataset.defaultDate = today;
   },
 
   renderPlanSelect() {
@@ -127,11 +144,22 @@ const Sessions = {
       return;
     }
 
+    this.refreshDateInput();
+    const dateInput = document.getElementById("sessionTrainingDate");
+    const trainingDate = dateInput.value;
+
+    if (!utils.isDateKey(trainingDate) ||
+        trainingDate > utils.formatSwedishDate()) {
+      alert("Välj ett giltigt träningsdatum som inte ligger i framtiden.");
+      dateInput.focus();
+      return;
+    }
+
     this.activeSession = {
       id: utils.id(),
       planId: selectedPlan.id,
       planName: selectedPlan.name,
-      date: new Date().toISOString().slice(0, 10),
+      date: trainingDate,
 
       exercises: selectedPlan.exercises.map(exercise => {
         return {
@@ -447,6 +475,7 @@ const Sessions = {
       );
 
       this.activeSession = null;
+      this.refreshDateInput(true);
       this.closeExerciseForm();
       this.render();
 
@@ -591,6 +620,9 @@ const Sessions = {
   render() {
     const card =
       document.getElementById("activeSessionCard");
+
+    document.getElementById("sessionTrainingDate").disabled =
+      Boolean(this.activeSession);
 
     if (!this.activeSession) {
       card.classList.add("hidden");

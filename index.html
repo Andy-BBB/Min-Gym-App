@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
   <meta charset="UTF-8">
-  <meta name="min-gym-app-release" content="2026.11.12-rc1">
+  <meta name="min-gym-app-release" content="2026.12.12-traningsdatum-rc1">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Min Gym App</title>
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -97,7 +97,9 @@
   <section id="today" class="view active">
     <section class="card hero-card">
       <h2>Dagens pass</h2>
-      <p class="muted">Välj ett upplägg och starta dagens träningspass.</p>
+      <p class="muted">Välj ett upplägg och datum för träningspasset.</p>
+      <label for="sessionTrainingDate">Träningsdatum</label>
+      <input id="sessionTrainingDate" type="date" required>
       <div class="form-row"><select id="sessionPlanSelect"></select><button id="startSessionBtn" class="primary">Starta pass</button></div>
     </section>
     <section id="activeSessionCard" class="card hidden">
@@ -402,13 +404,13 @@
 <script src="supabase.js?v=2026.11.12-rc1"></script>
 <script src="workspace.js?v=2026.11.12-rc1"></script>
 
-<script src="src/utils.js?v=2026.11.12-rc1"></script>
-<script src="src/storage.js?v=2026.11.12-rc1"></script>
+<script src="src/utils.js?v=2026.12.12-traningsdatum-rc1"></script>
+<script src="src/storage.js?v=2026.12.12-traningsdatum-rc1"></script>
 <script src="src/exercises.js?v=2026.11.12-rc1"></script>
 <script src="src/plans.js?v=2026.11.12-rc1"></script>
-<script src="src/sessions.js?v=2026.11.12-rc1"></script>
-<script src="src/history.js?v=2026.11.12-rc1"></script>
-<script src="src/statistics.js?v=2026.11.12-rc1"></script>
+<script src="src/sessions.js?v=2026.12.12-traningsdatum-rc1"></script>
+<script src="src/history.js?v=2026.12.12-traningsdatum-rc1"></script>
+<script src="src/statistics.js?v=2026.12.12-traningsdatum-rc1"></script>
 <script src="src/app.js?v=2026.11.12-rc1"></script>
 
 <script src="auth.js?v=2026.11.12-rc1"></script>

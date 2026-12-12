@@ -57,8 +57,7 @@ const History = {
   },
 
   countSessionsInLastDays(days) {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const today = this.parseSessionDate(utils.formatSwedishDate());
 
     const firstDay = new Date(today);
     firstDay.setDate(today.getDate() - (days - 1));
