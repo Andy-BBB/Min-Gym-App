@@ -200,6 +200,13 @@ select {
   font-size: 16px;
 }
 
+#sessionTrainingDate {
+  min-width: 0;
+  max-width: 100%;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
 input:focus,
 select:focus {
   outline: 2px solid var(--accent);
