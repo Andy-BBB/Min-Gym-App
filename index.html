@@ -97,7 +97,9 @@
   <section id="today" class="view active">
     <section class="card hero-card">
       <h2>Dagens pass</h2>
-      <p class="muted">Välj ett upplägg och starta dagens träningspass.</p>
+      <p class="muted">Välj ett upplägg och datum för träningspasset.</p>
+      <label for="sessionTrainingDate">Träningsdatum</label>
+      <input id="sessionTrainingDate" type="date" required>
       <div class="form-row"><select id="sessionPlanSelect"></select><button id="startSessionBtn" class="primary">Starta pass</button></div>
     </section>
     <section id="activeSessionCard" class="card hidden">

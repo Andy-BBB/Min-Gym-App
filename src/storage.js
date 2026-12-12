@@ -455,9 +455,9 @@ const Storage = {
     planName: session.plan_name_snapshot || "Träningspass",
     startedAt: session.started_at,
     completedAt: session.completed_at,
-    date: new Date(
+    date: utils.formatSwedishDate(
       session.completed_at || session.started_at
-    ).toLocaleDateString("sv-SE"),
+    ),
 
     exercises: sessionExercises
       .filter(exercise => {
@@ -491,6 +491,13 @@ async saveSession(session) {
     throw new Error("Session saknas.");
   }
 
+  if (!utils.isDateKey(session.date) ||
+      session.date > utils.formatSwedishDate()) {
+    throw new Error(
+      "Välj ett giltigt träningsdatum som inte ligger i framtiden."
+    );
+  }
+
   const completedExercises = session.exercises.filter(exercise => {
     return exercise.done;
   });
@@ -519,7 +526,9 @@ async saveSession(session) {
       p_workspace_id: context.workspaceId,
       p_workout_plan_id: session.planId,
       p_plan_name: session.planName,
-      p_started_at: session.date,
+      // UTC-middag anger valt kalenderdatum utan enhetens tidszon.
+      // RPC:n tolkar datumet i Europe/Stockholm.
+      p_started_at: `${session.date}T12:00:00.000Z`,
       p_exercises: payload
     }
   ), context);
