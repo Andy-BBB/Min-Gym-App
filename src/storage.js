@@ -127,7 +127,7 @@ const Storage = {
     return Number(data.weekly_session_goal);
   },
 
-  async loadPlans() {
+  async loadPlans(archived = false) {
     const context = app.requireContext(false);
     if (!context.workspaceId) {
       throw new Error("Aktivt workspace saknas.");
@@ -138,7 +138,7 @@ const Storage = {
         .from("workout_plans")
         .select("id, name, sort_order, created_at")
         .eq("workspace_id", context.workspaceId)
-        .eq("is_archived", false)
+        .eq("is_archived", archived)
         .order("sort_order", { ascending: true })
         .order("created_at", { ascending: true }), context);
 
@@ -353,6 +353,29 @@ const Storage = {
     }
 
     return planId;
+  },
+
+  async setPlanArchived(planId, archived) {
+    const context = app.requireContext(true);
+    if (!context.workspaceId || !planId) {
+      throw new Error("Workspace eller upplägg saknas.");
+    }
+
+    const { data, error } = await this.request(supabaseClient
+      .from("workout_plans")
+      .update({ is_archived: archived })
+      .eq("id", planId)
+      .eq("workspace_id", context.workspaceId)
+      .eq("is_archived", !archived)
+      .select("id")
+      .maybeSingle(), context);
+
+    if (error) {
+      throw error;
+    }
+    if (!data) {
+      throw new Error("Upplägget kunde inte uppdateras. Ladda om och försök igen.");
+    }
   },
 
   async deletePlan(planId) {
