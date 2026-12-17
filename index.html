@@ -7,7 +7,7 @@
   <title>Min Gym App</title>
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2026.12.17-planarkiv-rc1">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#050505">
 </head>
@@ -140,7 +140,14 @@
       <button id="savePlanBtn" class="primary full">Spara upplägg</button>
       <button id="cancelEditBtn" class="secondary full hidden">Avbryt</button>
     </section>
-    <section class="card"><h2>Mina upplägg</h2><div id="plansList"></div></section>
+    <section class="card">
+      <h2>Mina upplägg</h2>
+      <div class="plan-archive-tabs" role="tablist" aria-label="Visa träningsupplägg">
+        <button id="activePlansTab" type="button" class="selected" role="tab" aria-selected="true" aria-controls="plansList" onclick="Plans.showArchiveView(false)">Aktiva</button>
+        <button id="archivedPlansTab" type="button" role="tab" aria-selected="false" aria-controls="plansList" onclick="Plans.showArchiveView(true)">Arkiverade</button>
+      </div>
+      <div id="plansList"></div>
+    </section>
   </section>
 
   <section id="statistics" class="view">
@@ -405,9 +412,9 @@
 <script src="workspace.js?v=2026.11.12-rc1"></script>
 
 <script src="src/utils.js?v=2026.12.12-traningsdatum-rc1"></script>
-<script src="src/storage.js?v=2026.12.12-traningsdatum-rc1"></script>
+<script src="src/storage.js?v=2026.12.17-planarkiv-rc1"></script>
 <script src="src/exercises.js?v=2026.11.12-rc1"></script>
-<script src="src/plans.js?v=2026.11.12-rc1"></script>
+<script src="src/plans.js?v=2026.12.17-planarkiv-rc1"></script>
 <script src="src/sessions.js?v=2026.12.12-traningsdatum-rc1"></script>
 <script src="src/history.js?v=2026.12.12-traningsdatum-rc1"></script>
 <script src="src/statistics.js?v=2026.12.12-traningsdatum-rc1"></script>
