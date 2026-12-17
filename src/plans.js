@@ -1,11 +1,17 @@
 const Plans = {
   draft: null,
+  archivedPlans: [],
+  archiveView: false,
+  archiveBusy: false,
 
   async init() {
     const context = app.requireContext(false);
     console.log("Plans.init() startar.");
 
     this.resetDraft();
+    this.archivedPlans = [];
+    this.archiveView = false;
+    this.archiveBusy = false;
     this.bindEvents();
 
     await this.load();
@@ -238,10 +244,13 @@ const Plans = {
   async load() {
     const context = app.requireContext(false);
     try {
-      const loadedPlans = await Storage.loadPlans();
+      const loadedPlans = await Storage.loadPlans(false);
+      app.assertCurrent(context);
+      const archivedPlans = await Storage.loadPlans(true);
       app.assertCurrent(context);
 
       app.state.plans = loadedPlans;
+      this.archivedPlans = archivedPlans;
 
       console.log(
         `Plans.load(): ${loadedPlans.length} upplägg hämtades.`
@@ -252,6 +261,44 @@ const Plans = {
       if (app.isStale(error, context)) throw error;
       console.error("Plans.load() misslyckades:", error);
       throw error;
+    }
+  },
+
+  showArchiveView(showArchived) {
+    this.archiveView = Boolean(showArchived);
+    this.render();
+  },
+
+  async setArchived(planId, archived) {
+    if (this.archiveBusy) return;
+    const context = app.requireContext(true);
+    const source = archived ? app.state.plans : this.archivedPlans;
+    const plan = source.find(item => item.id === planId);
+
+    if (!plan) {
+      alert("Upplägget kunde inte hittas. Ladda om sidan.");
+      return;
+    }
+
+    this.archiveBusy = true;
+    try {
+      await Storage.setPlanArchived(planId, archived);
+      app.assertCurrent(context);
+
+      if (archived && this.draft?.id === planId) {
+        this.cancelEdit();
+      }
+
+      await this.load();
+      app.assertCurrent(context);
+      Sessions.renderPlanSelect();
+      this.render();
+    } catch (error) {
+      if (app.isStale(error, context)) return;
+      console.error("Plans.setArchived() misslyckades:", error);
+      alert(`Kunde inte ${archived ? "arkivera" : "återställa"} upplägget: ${error.message}`);
+    } finally {
+      this.archiveBusy = false;
     }
   },
 
@@ -361,45 +408,31 @@ const Plans = {
 
 async delete(planId) {
     const context = app.requireContext(true);
-  const plan = app.state.plans.find(item => {
-    return item.id === planId;
-  });
+    const plan = this.archivedPlans.find(item => item.id === planId);
 
-  if (!plan) {
-    alert("Upplägget kunde inte hittas.");
-    return;
-  }
-
-  const confirmed = confirm(
-    `Vill du ta bort upplägget "${plan.name}"?`
-  );
-
-  if (!confirmed) {
-    return;
-  }
-
-  try {
-    await Storage.deletePlan(planId);
-      app.assertCurrent(context);
-
-    if (this.draft?.id === planId) {
-      this.cancelEdit();
+    if (!plan) {
+      alert("Upplägget är inte arkiverat. Arkivera det först.");
+      return;
     }
 
-    await this.load();
-      app.assertCurrent(context);
-    this.render();
-
-    console.log("Plans.delete(): upplägget togs bort.");
-  } catch (error) {
-    if (app.isStale(error, context)) return;
-    console.error("Plans.delete() misslyckades:", error);
-
-    alert(
-      `Kunde inte ta bort upplägget: ${error.message}`
+    const confirmed = confirm(
+      `Radera det arkiverade upplägget "${plan.name}" permanent? Detta går inte att ångra. Tidigare träningspass behålls.`
     );
-  }
-},
+    if (!confirmed) return;
+
+    try {
+      await Storage.deletePlan(planId);
+      app.assertCurrent(context);
+      await this.load();
+      app.assertCurrent(context);
+      Sessions.renderPlanSelect();
+      this.render();
+    } catch (error) {
+      if (app.isStale(error, context)) return;
+      console.error("Plans.delete() misslyckades:", error);
+      alert(`Kunde inte radera upplägget: ${error.message}`);
+    }
+  },
 
   renderEditor() {
     const title =
@@ -584,89 +617,69 @@ async delete(planId) {
   },
 
   render() {
-    const plansList =
-      document.getElementById("plansList");
+    const plansList = document.getElementById("plansList");
+    const activeTab = document.getElementById("activePlansTab");
+    const archivedTab = document.getElementById("archivedPlansTab");
 
-    if (!plansList) {
-      console.error(
-        "Plans.render(): Elementet #plansList saknas."
-      );
-
+    if (!plansList || !activeTab || !archivedTab) {
+      console.error("Plans.render(): Arkivgränssnittet saknas.");
       return;
     }
 
-    const plans = app.state.plans;
+    const plans = this.archiveView ? this.archivedPlans : app.state.plans;
+    activeTab.textContent = `Aktiva (${app.state.plans.length})`;
+    archivedTab.textContent = `Arkiverade (${this.archivedPlans.length})`;
+    activeTab.setAttribute("aria-selected", String(!this.archiveView));
+    archivedTab.setAttribute("aria-selected", String(this.archiveView));
+    activeTab.classList.toggle("selected", !this.archiveView);
+    archivedTab.classList.toggle("selected", this.archiveView);
 
     if (plans.length === 0) {
-      plansList.innerHTML =
-        '<div class="empty">Inga upplägg skapade ännu.</div>';
-
+      plansList.innerHTML = this.archiveView
+        ? '<div class="empty">Inga arkiverade upplägg ännu.</div>'
+        : '<div class="empty">Inga aktiva upplägg. Skapa ett nytt eller återställ ett arkiverat.</div>';
       return;
     }
 
-    plansList.innerHTML = plans
-      .map(plan => {
-        const exerciseCount = plan.exercises.length;
+    plansList.innerHTML = plans.map(plan => {
+      const exerciseCount = plan.exercises.length;
+      const setCount = plan.exercises.reduce(
+        (total, exercise) => total + exercise.sets.length, 0
+      );
+      const exercisesHtml = plan.exercises.map(exercise => `
+        <div class="plan-exercise-line">
+          <span>${utils.escapeHtml(exercise.name)}</span>
+          <span>${exercise.sets.length} set</span>
+        </div>
+      `).join("");
 
-        const setCount = plan.exercises.reduce(
-          (total, exercise) => {
-            return total + exercise.sets.length;
-          },
-          0
-        );
-
-        const exercisesHtml = plan.exercises
-          .map(exercise => `
-            <div class="plan-exercise-line">
-              <span>
-                ${utils.escapeHtml(exercise.name)}
-              </span>
-
-              <span>
-                ${exercise.sets.length} set
-              </span>
-            </div>
-          `)
-          .join("");
-
-        return `
-          <div class="plan-item">
-            <div class="exercise-header">
-              <div>
-                <h3>
-                  ${utils.escapeHtml(plan.name)}
-                </h3>
-
-                <p class="plan-summary">
-                  ${exerciseCount} övningar ·
-                  ${setCount} set
-                </p>
-              </div>
-
-<div class="plan-actions">
-  <button
-    class="secondary"
-    onclick="Plans.edit('${plan.id}')"
-  >
-    Redigera
-  </button>
-
-  <button
-    class="danger"
-    onclick="Plans.delete('${plan.id}')"
-  >
-    Ta bort
-  </button>
-</div>
-            </div>
-
-            <div class="plan-exercises">
-              ${exercisesHtml}
-            </div>
-          </div>
+      const actionsHtml = this.archiveView
+        ? `
+          <button type="button" class="secondary"
+            onclick="Plans.setArchived('${plan.id}', false)">Återställ</button>
+          <button type="button" class="danger"
+            onclick="Plans.delete('${plan.id}')">Radera permanent</button>
+        `
+        : `
+          <button type="button" class="secondary"
+            onclick="Plans.edit('${plan.id}')">Redigera</button>
+          <button type="button" class="secondary"
+            onclick="Plans.setArchived('${plan.id}', true)">Arkivera</button>
         `;
-      })
-      .join("");
+
+      return `
+        <div class="plan-item">
+          <div class="exercise-header">
+            <div>
+              <h3>${utils.escapeHtml(plan.name)}</h3>
+              <p class="plan-summary">${exerciseCount} övningar · ${setCount} set</p>
+            </div>
+            <div class="plan-actions">${actionsHtml}</div>
+          </div>
+          <div class="plan-exercises">${exercisesHtml}</div>
+        </div>
+      `;
+    }).join("");
   }
 };
 
