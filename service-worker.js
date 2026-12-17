@@ -1,5 +1,5 @@
 // Security release: app code requires a network connection. No offline shell.
-const RELEASE_VERSION = "2026.12.12-traningsdatum-rc1";
+const RELEASE_VERSION = "2026.12.17-planarkiv-rc1";
 const WORKER_VERSION = 6;
 const LEGACY_CACHE_PATTERN = /^min-gym-app-shell-v([1-5])$/;
 const LEGACY_SDK_URL = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
