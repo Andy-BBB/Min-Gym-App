@@ -9,6 +9,9 @@ const Plans = {
     console.log("Plans.init() startar.");
 
     this.resetDraft();
+    this.archivedPlans = [];
+    this.archiveView = false;
+    this.archiveBusy = false;
     this.bindEvents();
 
     await this.load();
