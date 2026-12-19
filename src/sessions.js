@@ -25,7 +25,38 @@ const Sessions = {
       );
     }
 
-    Exercises.attachAutocomplete(nameInput);
+    Exercises.attachAutocomplete(nameInput, {
+      onSelect: exercise => {
+        const personalBest = History.calculatePB().find(best => {
+          return best.key === exercise.id ||
+            Exercises.identityKey(best.exercise) ===
+              Exercises.identityKey(exercise.name);
+        });
+        const weight = Number(personalBest?.weight || 0);
+        this.setNewExerciseDefaultWeight(
+          Number.isFinite(weight) && weight > 0 ? weight : 0,
+          personalBest
+        );
+      },
+      onInput: () => this.setNewExerciseDefaultWeight(0)
+    });
+  },
+
+  setNewExerciseDefaultWeight(weight, personalBest = null) {
+    this.newExerciseDefaultWeight = weight;
+
+    document.querySelectorAll(
+      "#sessionExerciseSets .session-new-set-weight"
+    ).forEach(input => {
+      input.value = String(weight);
+    });
+
+    const hint = document.getElementById("sessionExercisePbHint");
+    if (hint) {
+      hint.textContent = personalBest && weight > 0
+        ? `Högsta registrerade: ${weight} kg × ${personalBest.reps} reps. Vikten är förvald men kan ändras.`
+        : "";
+    }
   },
 
   bindEvents() {
@@ -209,6 +240,7 @@ const Sessions = {
 
     Exercises.resetInput(nameInput);
     setsContainer.innerHTML = "";
+    this.setNewExerciseDefaultWeight(0);
 
     this.addExerciseSet();
 
@@ -237,6 +269,7 @@ const Sessions = {
     if (setsContainer) {
       setsContainer.innerHTML = "";
     }
+    this.setNewExerciseDefaultWeight(0);
   },
 
   addExerciseSet() {
@@ -268,7 +301,7 @@ const Sessions = {
         inputmode="decimal"
         class="session-new-set-weight"
         placeholder="Vikt"
-        value="0"
+        value="${this.newExerciseDefaultWeight || 0}"
         min="0"
         step="0.5"
       >
